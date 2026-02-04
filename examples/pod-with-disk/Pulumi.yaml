@@ -1,0 +1,6 @@
+name: primeintellect-pod-with-disk
+runtime:
+  name: python
+  options:
+    virtualenv: venv
+description: Provision a Prime Intellect disk + pod via pulumi-primeintellect dynamic provider

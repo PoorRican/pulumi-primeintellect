@@ -1,0 +1,26 @@
+[project]
+name = "pulumi-primeintellect"
+version = "0.1.0"
+description = "Unofficial Pulumi dynamic provider for Prime Intellect (pods + disks) written in Python."
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [{name = "Josué D. Figueroa"}]
+dependencies = [
+  "pulumi>=3.0.0",
+  "requests>=2.31.0",
+]
+
+[project.urls]
+Homepage = "https://docs.primeintellect.ai/"
+Repository = "https://github.com/PoorRican/pulumi-primeintellect"
+
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

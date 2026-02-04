@@ -1,0 +1,4 @@
+name: rtx6000pro-vllm-gptoss120b
+runtime:
+  name: python
+description: Prime Intellect RTX 6000 Pro (RTX_PRO_6000B_96GB) pod with vLLM serving openai/gpt-oss-120b (no attached disks)
