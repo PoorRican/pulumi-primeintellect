@@ -11,9 +11,10 @@ from pulumi.dynamic import (
     ReadResult,
     Resource,
     ResourceProvider,
+    UpdateResult,
 )
 
-from .client import PrimeIntellectApiError, PrimeIntellectClient
+from .client import PrimeIntellectApiError, PrimeIntellectClient, is_not_found_error
 from .config import default_api_key, default_base_url
 
 
@@ -142,7 +143,7 @@ class PodProvider(ResourceProvider):
         try:
             pod = client.request("GET", f"/pods/{id}", ok_statuses=(200,)).json or {}
         except PrimeIntellectApiError as e:
-            if "(404)" in str(e) or "404" in str(e):
+            if is_not_found_error(e):
                 return ReadResult(id_=None, outs=None)
             raise
 
@@ -162,12 +163,35 @@ class PodProvider(ResourceProvider):
         outs = _pod_outs(props, pod, status_obj=status_obj)
         return ReadResult(id_=id, outs=outs)
 
+    def update(self, id: str, olds: Dict[str, Any], news: Dict[str, Any]) -> UpdateResult:
+        # Pod API does not support in-place updates. All meaningful field changes force
+        # replacement (handled by diff()). This method exists only to satisfy Pulumi's
+        # provider interface for no-op changes (e.g., only api_key/base_url changed).
+        client = PrimeIntellectClient(api_key=news["api_key"], base_url=news["base_url"])
+
+        pod = client.request("GET", f"/pods/{id}", ok_statuses=(200,)).json or {}
+
+        status_obj = None
+        try:
+            r = client.request(
+                "GET",
+                "/pods/status",
+                params={"pod_ids": [id]},
+                ok_statuses=(200,),
+            )
+            status_obj = _get_first_status(r.json)
+        except PrimeIntellectApiError:
+            status_obj = None
+
+        outs = _pod_outs(news, pod, status_obj=status_obj)
+        return UpdateResult(outs=outs)
+
     def delete(self, id: str, props: Dict[str, Any]) -> None:
         client = PrimeIntellectClient(api_key=props["api_key"], base_url=props["base_url"])
         try:
             client.request("DELETE", f"/pods/{id}", ok_statuses=(200, 202, 204))
         except PrimeIntellectApiError as e:
-            if "(404)" in str(e) or "404" in str(e):
+            if is_not_found_error(e):
                 return
             raise
 

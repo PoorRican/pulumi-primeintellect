@@ -14,7 +14,7 @@ from pulumi.dynamic import (
     UpdateResult,
 )
 
-from .client import PrimeIntellectApiError, PrimeIntellectClient
+from .client import PrimeIntellectApiError, PrimeIntellectClient, is_not_found_error
 from .config import default_api_key, default_base_url
 
 
@@ -121,8 +121,7 @@ class DiskProvider(ResourceProvider):
         try:
             disk = client.request("GET", f"/disks/{id}", ok_statuses=(200,)).json or {}
         except PrimeIntellectApiError as e:
-            # Treat 404 as "gone"
-            if "(404)" in str(e) or " 404 " in str(e) or "404" in str(e):
+            if is_not_found_error(e):
                 return ReadResult(id_=None, outs=None)
             raise
 
@@ -154,8 +153,7 @@ class DiskProvider(ResourceProvider):
         try:
             client.request("DELETE", f"/disks/{id}", ok_statuses=(200, 202, 204))
         except PrimeIntellectApiError as e:
-            # If it's already gone, fine.
-            if "(404)" in str(e) or "404" in str(e):
+            if is_not_found_error(e):
                 return
             raise
 

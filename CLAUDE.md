@@ -45,7 +45,7 @@ All resources implement Pulumi's Dynamic Provider interface:
 - SSH Keys: `POST/GET/PATCH/DELETE /api/v1/ssh_keys/{id}`
 
 ### Key Behaviors
-- **Pod updates force replacement** - API limitation, cannot update pods in-place
+- **Pod updates force replacement** - API does not support in-place updates; all meaningful field changes (pod config, provider_type, team_id, disks) trigger replacement. The `update()` method exists only for no-op changes like credential rotation.
 - **Disk updates** - Only `name` can be patched; other fields force replacement
 - **SSH Key updates** - Only `set_primary` can be patched; `name`/`public_key` force replacement
 - **Polling**: Pods default 3600s timeout, Disks default 1800s timeout, both 10s intervals

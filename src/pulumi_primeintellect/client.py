@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import json
+import random
 import time
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, Optional, Tuple, Union
+from typing import Any, Callable, Dict, Iterable, Optional, Tuple, Union
 from urllib.parse import urljoin
 
 import pulumi
@@ -12,6 +12,12 @@ import requests
 
 class PrimeIntellectApiError(RuntimeError):
     pass
+
+
+def is_not_found_error(error: PrimeIntellectApiError) -> bool:
+    """Check if the API error indicates a 404 Not Found response."""
+    msg = str(error)
+    return "(404)" in msg or " 404 " in msg or msg.endswith("404")
 
 
 @dataclass(frozen=True)
@@ -89,8 +95,8 @@ class PrimeIntellectClient:
         self,
         *,
         description: str,
-        poll: callable,
-        is_done: callable,
+        poll: Callable[[], Any],
+        is_done: Callable[[Any], bool],
         timeout_seconds: int,
         poll_interval_seconds: int,
         jitter_seconds: float = 0.0,
@@ -113,6 +119,6 @@ class PrimeIntellectClient:
 
             sleep_s = float(poll_interval_seconds)
             if jitter_seconds:
-                sleep_s = max(0.0, sleep_s + (jitter_seconds * (0.5 - time.time() % 1)))
+                sleep_s = max(0.0, sleep_s + random.uniform(-jitter_seconds, jitter_seconds))
             pulumi.log.debug(f"Waiting for {description}... (sleep {sleep_s:.1f}s)")
             time.sleep(sleep_s)

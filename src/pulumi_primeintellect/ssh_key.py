@@ -14,7 +14,7 @@ from pulumi.dynamic import (
     UpdateResult,
 )
 
-from .client import PrimeIntellectApiError, PrimeIntellectClient
+from .client import PrimeIntellectApiError, PrimeIntellectClient, is_not_found_error
 from .config import default_api_key, default_base_url
 
 
@@ -122,7 +122,7 @@ class SshKeyProvider(ResourceProvider):
             if not key:
                 return ReadResult(id_=None, outs=None)
         except PrimeIntellectApiError as e:
-            if "(404)" in str(e) or " 404 " in str(e) or "404" in str(e):
+            if is_not_found_error(e):
                 return ReadResult(id_=None, outs=None)
             raise
 
@@ -151,7 +151,7 @@ class SshKeyProvider(ResourceProvider):
         try:
             client.request("DELETE", f"/ssh_keys/{id}", ok_statuses=(200, 202, 204))
         except PrimeIntellectApiError as e:
-            if "(404)" in str(e) or "404" in str(e):
+            if is_not_found_error(e):
                 return
             raise
 
@@ -209,7 +209,7 @@ class SshKey(Resource):
             "name": name,
             "public_key": public_key,
             "set_primary": set_primary,
-            "api_key": api_key or default_api_key(),
-            "base_url": base_url or default_base_url(),
+            "api_key": api_key if api_key is not None else default_api_key(),
+            "base_url": base_url if base_url is not None else default_base_url(),
         }
         super().__init__(SshKeyProvider(), resource_name, props, opts)
